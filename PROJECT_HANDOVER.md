@@ -1,6 +1,6 @@
 # OmniProxy 架构与工程交接文档
 
-> **文档版本**：`v1.1.1` ｜ **最后更新**：2026-11-30 ｜ **仓库**：[Aa-creat/OmniProxy](https://github.com/Aa-creat/OmniProxy)
+> **文档版本**：`v1.2.0` ｜ **最后更新**：2026-11-30 ｜ **仓库**：[Aa-creat/OmniProxy](https://github.com/Aa-creat/OmniProxy)
 
 ---
 
@@ -85,7 +85,7 @@ Every Proxy/
 
 ## 5. 当前状态与后续路线 (Roadmap)
 
-- **已交付**：最新 Pre-Release [`v1.1.1`](https://github.com/Aa-creat/OmniProxy/releases/tag/v1.1.1)（含 Go/Android 单元测试、SSRF/DoS/Keystore 加固、ViewModel/Repository 重构、v2/v3 生产签名）；CodeQL 扫描 `0` 开放告警。
+- **已交付**：最新 Release [`v1.2.0`](https://github.com/Aa-creat/OmniProxy/releases/tag/v1.2.0)（含 Go/Android 单元测试、SSRF/DoS/Keystore 加固、ViewModel/Repository 重构、v2/v3 生产签名）；CodeQL 扫描 `0` 开放告警。
 - **后续演进**：
   - [ ] **热点设备限速与断开**：结合 `/proc/net/arp` 与 `iptables`/`tc`（Root 场景）实现单设备限速与踢出。
   - [ ] **Tun2Socks 全局透明代理**：引入 `VpnService` + `tun2socks`，让从设备无需手动填代理即可穿透。

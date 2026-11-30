@@ -103,10 +103,10 @@ jobs:
           cat checksums-sha256.txt
           cd ..
 
-      - name: Publish Pre-Release
+      - name: Publish Release
         uses: softprops/action-gh-release@v2
         with:
-          prerelease: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
           generate_release_notes: true
           tag_name: ${{ github.ref_name }}
           name: OmniProxy ${{ github.ref_name }}
