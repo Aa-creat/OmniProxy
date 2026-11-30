@@ -15,6 +15,7 @@ import (
 const (
 	socksHandshakeTimeout = 15 * time.Second
 	socksDialTimeout      = 10 * time.Second
+	maxSocksConns         = 512
 )
 
 type Socks5Server struct {
@@ -22,6 +23,7 @@ type Socks5Server struct {
 	username string
 	password string
 	listener net.Listener
+	sem      chan struct{}
 	mu       sync.Mutex
 	running  bool
 }
@@ -31,6 +33,7 @@ func NewSocks5Server(host string, port int, username, password string) *Socks5Se
 		addr:     fmt.Sprintf("%s:%d", host, port),
 		username: username,
 		password: password,
+		sem:      make(chan struct{}, maxSocksConns),
 	}
 }
 
@@ -63,7 +66,15 @@ func (s *Socks5Server) Start() error {
 			if err != nil {
 				continue
 			}
-			go s.handleConnection(conn)
+			select {
+			case s.sem <- struct{}{}:
+				go func(c net.Conn) {
+					defer func() { <-s.sem }()
+					s.handleConnection(c)
+				}(conn)
+			default:
+				_ = conn.Close()
+			}
 		}
 	}()
 
@@ -228,6 +239,9 @@ func (s *Socks5Server) readRequest(conn net.Conn) (string, error) {
 		if _, err := io.ReadFull(conn, dlen); err != nil {
 			return "", err
 		}
+		if dlen[0] == 0 {
+			return "", errors.New("empty domain name")
+		}
 		domain := make([]byte, int(dlen[0]))
 		if _, err := io.ReadFull(conn, domain); err != nil {
 			return "", err
@@ -248,6 +262,9 @@ func (s *Socks5Server) readRequest(conn net.Conn) (string, error) {
 		return "", err
 	}
 	port := binary.BigEndian.Uint16(portBuf)
+	if port == 0 {
+		return "", errors.New("invalid target port 0")
+	}
 
 	return net.JoinHostPort(host, strconv.Itoa(int(port))), nil
 }

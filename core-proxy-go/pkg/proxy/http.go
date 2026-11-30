@@ -16,6 +16,7 @@ import (
 const (
 	httpHandshakeTimeout = 15 * time.Second
 	httpDialTimeout      = 10 * time.Second
+	maxHttpConns         = 512
 )
 
 type HttpProxyServer struct {
@@ -23,6 +24,7 @@ type HttpProxyServer struct {
 	username string
 	password string
 	listener net.Listener
+	sem      chan struct{}
 	mu       sync.Mutex
 	running  bool
 }
@@ -32,6 +34,7 @@ func NewHttpProxyServer(host string, port int, username, password string) *HttpP
 		addr:     fmt.Sprintf("%s:%d", host, port),
 		username: username,
 		password: password,
+		sem:      make(chan struct{}, maxHttpConns),
 	}
 }
 
@@ -64,7 +67,15 @@ func (s *HttpProxyServer) Start() error {
 			if err != nil {
 				continue
 			}
-			go s.handleConnection(conn)
+			select {
+			case s.sem <- struct{}{}:
+				go func(c net.Conn) {
+					defer func() { <-s.sem }()
+					s.handleConnection(c)
+				}(conn)
+			default:
+				_ = conn.Close()
+			}
 		}
 	}()
 
@@ -146,6 +157,9 @@ func (s *HttpProxyServer) handleConnect(clientConn net.Conn, req *http.Request) 
 }
 
 func (s *HttpProxyServer) handleHttp(clientConn net.Conn, req *http.Request) {
+	if req.Body != nil {
+		defer req.Body.Close()
+	}
 	targetHost := req.Host
 	if targetHost == "" && req.URL != nil {
 		targetHost = req.URL.Host
@@ -169,8 +183,19 @@ func (s *HttpProxyServer) handleHttp(clientConn net.Conn, req *http.Request) {
 	}
 	defer targetConn.Close()
 
-	req.Header.Del("Proxy-Authorization")
-	req.Header.Del("Proxy-Connection")
+	for _, h := range []string{
+		"Proxy-Authorization",
+		"Proxy-Connection",
+		"Connection",
+		"Keep-Alive",
+		"Proxy-Authenticate",
+		"TE",
+		"Trailers",
+		"Transfer-Encoding",
+		"Upgrade",
+	} {
+		req.Header.Del(h)
+	}
 
 	if err := req.Write(targetConn); err != nil {
 		return

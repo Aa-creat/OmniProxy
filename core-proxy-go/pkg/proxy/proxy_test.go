@@ -116,3 +116,18 @@ func TestPacServerTimeoutsAndBody(t *testing.T) {
 		t.Fatalf("unexpected PAC content: %s", body)
 	}
 }
+
+func TestPacServerSanitizesInjectedHost(t *testing.T) {
+	srv := NewPacServer("127.0.0.1", 0, "evil\";alert(1);//", 8080, 1080)
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	w := httptest.NewRecorder()
+	srv.handlePac(w, req)
+
+	body := w.Body.String()
+	if strings.Contains(body, "alert(1)") {
+		t.Fatalf("PAC host injection was not sanitized: %s", body)
+	}
+	if !strings.Contains(body, "PROXY 127.0.0.1:8080") {
+		t.Fatalf("expected fallback host 127.0.0.1, got: %s", body)
+	}
+}

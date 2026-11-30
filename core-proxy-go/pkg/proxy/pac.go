@@ -74,13 +74,30 @@ func (s *PacServer) Stop() {
 	}
 }
 
+func sanitizePacHost(host string) string {
+	if ip := net.ParseIP(host); ip != nil {
+		return ip.String()
+	}
+	for i := 0; i < len(host); i++ {
+		c := host[i]
+		if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '-') {
+			return "127.0.0.1"
+		}
+	}
+	if host == "" {
+		return "127.0.0.1"
+	}
+	return host
+}
+
 func (s *PacServer) handlePac(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/x-ns-proxy-autoconfig")
 	w.Header().Set("Cache-Control", "no-cache")
 
-	proxyLine := fmt.Sprintf("PROXY %s:%d; DIRECT", s.proxyHost, s.proxyPort)
+	safeHost := sanitizePacHost(s.proxyHost)
+	proxyLine := fmt.Sprintf("PROXY %s:%d; DIRECT", safeHost, s.proxyPort)
 	if s.socksPort > 0 {
-		proxyLine = fmt.Sprintf("PROXY %s:%d; SOCKS5 %s:%d; DIRECT", s.proxyHost, s.proxyPort, s.proxyHost, s.socksPort)
+		proxyLine = fmt.Sprintf("PROXY %s:%d; SOCKS5 %s:%d; DIRECT", safeHost, s.proxyPort, safeHost, s.socksPort)
 	}
 
 	pacContent := fmt.Sprintf(`function FindProxyForURL(url, host) {

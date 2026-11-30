@@ -11,13 +11,18 @@ import kotlinx.coroutines.launch
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
-            val prefs = PreferencesManager(context)
-            CoroutineScope(Dispatchers.Default).launch {
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+
+        val pendingResult = goAsync()
+        val prefs = PreferencesManager(context.applicationContext)
+        CoroutineScope(Dispatchers.Default).launch {
+            try {
                 val config = prefs.configFlow.first()
                 if (config.autoStartOnBoot) {
-                    OmniProxyService.start(context)
+                    OmniProxyService.start(context.applicationContext)
                 }
+            } finally {
+                pendingResult.finish()
             }
         }
     }

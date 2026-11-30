@@ -52,6 +52,10 @@ func Java_io_github_aacreat_omniproxy_core_jni_NativeProxy_startHttpProxy(
 		httpServer.Stop()
 	}
 
+	if port < 1 || port > 65535 {
+		return C.JNI_FALSE
+	}
+
 	h := jstringToString(env, host)
 	u := jstringToString(env, username)
 	p := jstringToString(env, password)
@@ -91,6 +95,10 @@ func Java_io_github_aacreat_omniproxy_core_jni_NativeProxy_startSocks5Proxy(
 
 	if socksServer != nil {
 		socksServer.Stop()
+	}
+
+	if port < 1 || port > 65535 {
+		return C.JNI_FALSE
 	}
 
 	h := jstringToString(env, host)
@@ -133,6 +141,10 @@ func Java_io_github_aacreat_omniproxy_core_jni_NativeProxy_startPacServer(
 
 	if pacServer != nil {
 		pacServer.Stop()
+	}
+
+	if port < 1 || port > 65535 {
+		return C.JNI_FALSE
 	}
 
 	h := jstringToString(env, host)

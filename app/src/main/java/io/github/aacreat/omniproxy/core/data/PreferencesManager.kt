@@ -37,7 +37,7 @@ class PreferencesManager(private val context: Context) {
         val passphrase = if (storedPassphrase.isNullOrEmpty()) {
             defaultPassphrase
         } else {
-            CryptoHelper.decrypt(storedPassphrase).ifEmpty { defaultPassphrase }
+            CryptoHelper.decrypt(storedPassphrase, Keys.WIFI_DIRECT_PASSPHRASE.name).ifEmpty { defaultPassphrase }
         }
         ProxyConfig(
             httpEnabled = pref[Keys.HTTP_ENABLED] ?: false,
@@ -47,8 +47,8 @@ class PreferencesManager(private val context: Context) {
             pacEnabled = pref[Keys.PAC_ENABLED] ?: false,
             pacPort = pref[Keys.PAC_PORT] ?: 8088,
             bindAddress = pref[Keys.BIND_ADDRESS] ?: "0.0.0.0",
-            username = CryptoHelper.decrypt(pref[Keys.USERNAME] ?: ""),
-            password = CryptoHelper.decrypt(pref[Keys.PASSWORD] ?: ""),
+            username = CryptoHelper.decrypt(pref[Keys.USERNAME] ?: "", Keys.USERNAME.name),
+            password = CryptoHelper.decrypt(pref[Keys.PASSWORD] ?: "", Keys.PASSWORD.name),
             autoStartOnBoot = pref[Keys.AUTO_START_ON_BOOT] ?: false,
             wifiDirectSsid = pref[Keys.WIFI_DIRECT_SSID] ?: "DIRECT-OP-OmniProxy",
             wifiDirectPassphrase = passphrase,
@@ -79,8 +79,8 @@ class PreferencesManager(private val context: Context) {
 
     suspend fun updateCredentials(username: String, pass: String) {
         context.dataStore.edit { pref ->
-            pref[Keys.USERNAME] = CryptoHelper.encrypt(username)
-            pref[Keys.PASSWORD] = CryptoHelper.encrypt(pass)
+            pref[Keys.USERNAME] = CryptoHelper.encrypt(username, Keys.USERNAME.name)
+            pref[Keys.PASSWORD] = CryptoHelper.encrypt(pass, Keys.PASSWORD.name)
         }
     }
 
@@ -99,7 +99,7 @@ class PreferencesManager(private val context: Context) {
     suspend fun updateWifiDirectConfig(ssid: String, passphrase: String, band: Int) {
         context.dataStore.edit { pref ->
             pref[Keys.WIFI_DIRECT_SSID] = ssid
-            pref[Keys.WIFI_DIRECT_PASSPHRASE] = CryptoHelper.encrypt(passphrase)
+            pref[Keys.WIFI_DIRECT_PASSPHRASE] = CryptoHelper.encrypt(passphrase, Keys.WIFI_DIRECT_PASSPHRASE.name)
             pref[Keys.WIFI_DIRECT_BAND] = band
         }
     }
