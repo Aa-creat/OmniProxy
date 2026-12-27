@@ -39,7 +39,10 @@ jobs:
           cd core-proxy-go
           go test -v ./pkg/...
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: wrapper
+
       - name: Run Android Unit Tests & Debug Assemble
-        run: |
-          chmod +x gradlew
-          ./gradlew testDebugUnitTest assembleDebug
+        run: gradle testDebugUnitTest assembleDebug --stacktrace
