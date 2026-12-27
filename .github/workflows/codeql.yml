@@ -15,6 +15,8 @@ jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
+    # CodeQL bundle v2.27.7 currently supports Kotlin < 2.4.30; remove continue-on-error once Kotlin 2.5.0 is supported.
+    continue-on-error: ${{ matrix.language == 'java-kotlin' }}
     permissions:
       actions: read
       contents: read
