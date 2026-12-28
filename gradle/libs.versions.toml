@@ -8,7 +8,7 @@ composeBom = "2026.12.00"
 materialIconsExtended = "1.7.8"
 datastore = "1.3.0"
 coroutines = "1.11.0"
-zxing = "3.5.3"
+zxing = "3.6.0"
 graphicsShapes = "1.1.0"
 
 [libraries]
